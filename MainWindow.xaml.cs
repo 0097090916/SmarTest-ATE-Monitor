@@ -1,187 +1,259 @@
 ﻿using System;
+using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Documents; // 给 RichTextBox 使用的必备命名空间
+using System.Windows.Documents;
 using System.Windows.Media;
+using Microsoft.Extensions.Options;
+using Secs4Net;
 
 namespace SmarTestUI
 {
-    // --- 1. 定义设备状态枚举 (FSM) ---
-    public enum EquipmentState
-    {
-        Idle,       // 空闲
-        Setup,      // 准备中
-        Ready,      // 就绪
-        Testing,    // 测试中
-        Alarm       // 报警锁死
-    }
-
-    /// <summary>
-    /// MainWindow.xaml 的交互逻辑
-    /// </summary>
     public partial class MainWindow : Window
     {
-        // 系统核心状态变量
-        private EquipmentState _currentState = EquipmentState.Idle;
+        // 核心通讯组件
+        private ISecsGem? _secsGem;
+        private ISecsConnection? _connector;
+        private CancellationTokenSource? _cts;
+
+        // 业务统计
         private int _passCount = 0;
         private int _failCount = 0;
-        private Random _random = new Random(); // 用于模拟硬件随机电流
 
         public MainWindow()
         {
             InitializeComponent();
-            ChangeState(EquipmentState.Idle);
-            Log("[系统] UI 界面初始化成功。等待硬件连接...");
+            // 在构造函数中初始化核心逻辑
+            InitializeSecsGem();
         }
 
-        // --- 核心辅助方法 1：UI 日志输出系统 (智能多色版) ---
-        private void Log(string message)
+        #region SECS/GEM 初始化与自动回话逻辑
+
+        private void InitializeSecsGem()
         {
-            // 确保我们在 UI 线程上操作
-            if (!CheckAccess())
+            // 1. 初始化增强版 Logger，将 UI 日志方法传入
+            var logger = new SimpleSecsLogger((msg, color) =>
+                Dispatcher.Invoke(() => AppendLog(msg, color)));
+
+            // 2. 配置 HSMS 参数 (适配 mkjeff 版 API)
+            var optionsValue = new SecsGemOptions
             {
-                Dispatcher.Invoke(() => Log(message));
-                return;
-            }
+                IpAddress = "127.0.0.1",
+                Port = 5000,
+                IsActive = false, // Passive 模式，等待仿真器连接
+                DeviceId = 0,
+                T3 = 45000,
+                T5 = 10000,
+                T6 = 5000,
+                T7 = 10000,
+                T8 = 5000
+            };
 
-            var p = new Paragraph();
+            var optionsWrapper = new OptionsWrapper<SecsGemOptions>(optionsValue);
 
-            // 时间戳部分 (灰色)
-            var timeRun = new Run($"[{DateTime.Now:HH:mm:ss}] ") { Foreground = Brushes.Gray };
-            p.Inlines.Add(timeRun);
+            // 3. 创建连接器与核心接口
+            _connector = new HsmsConnection(optionsWrapper, logger);
+            _secsGem = new SecsGem(optionsWrapper, _connector, logger);
 
-            // 消息主体部分
-            var msgRun = new Run(message);
+            // 4. 绑定连接状态事件 (适配 ConnectionChanged)
+            _connector.ConnectionChanged += OnSecsConnectionChanged;
 
-            // 智能颜色判定
-            if (message.Contains("(FAIL)"))
-            {
-                msgRun.Foreground = Brushes.Red; // 不合格显示红色
-            }
-            else if (message.Contains("[警告]") || message.Contains("[致命异常]"))
-            {
-                msgRun.Foreground = Brushes.Gold; // 警告显示金色
-            }
-            else
-            {
-                // 默认荧光绿
-                msgRun.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#4AF626"));
-            }
-
-            p.Inlines.Add(msgRun);
-
-            // 追加到富文本框并滚动到底部
-            txtLogRich.Document.Blocks.Add(p);
-            txtLogRich.ScrollToEnd();
+            // 5. 【核心功能】启动后台监听循环，处理主机发来的 S1F1
+            RunMessageLoop();
         }
 
-        // --- 核心辅助方法 2：状态机切换与 UI 变色 (就是你刚才不小心删掉的这个！) ---
-        private void ChangeState(EquipmentState newState)
+        private void RunMessageLoop()
         {
-            _currentState = newState;
-            txtState.Text = newState.ToString().ToUpper();
-
-            // 根据不同的工业状态，切换指示灯颜色
-            switch (newState)
+            // 使用 Task.Run 确保不阻塞 UI 线程
+            Task.Run(async () =>
             {
-                case EquipmentState.Idle:
-                    txtState.Foreground = Brushes.Gray;
-                    break;
-                case EquipmentState.Setup:
-                    txtState.Foreground = Brushes.Gold;
-                    break;
-                case EquipmentState.Ready:
-                    txtState.Foreground = Brushes.LimeGreen;
-                    break;
-                case EquipmentState.Testing:
-                    txtState.Foreground = Brushes.Cyan;
-                    break;
-                case EquipmentState.Alarm:
-                    txtState.Foreground = Brushes.Red;
-                    break;
-            }
+                try
+                {
+                    if (_secsGem == null) return;
 
-            // 只有当状态真正发生改变时，才不带颜色地记录一下状态流转
-            if (newState != EquipmentState.Idle)
-            {
-                Log($"[状态流转] ===> {newState}");
-            }
+                    // 持续监听收到的 Primary Message
+                    await foreach (var primaryMessage in _secsGem.GetPrimaryMessageAsync())
+                    {
+                        var msg = primaryMessage.PrimaryMessage;
+
+                        // 识别 S1F1 (Are You There?)
+                        if (msg.S == 1 && msg.F == 1)
+                        {
+                            // 立即回复 S1F2 (On Line)
+                            // 这是一个符合 SEMI E5 标准的典型应答
+                            await primaryMessage.TryReplyAsync(new SecsMessage(1, 2)
+                            {
+                                Name = "OnLineResponse"
+                            });
+                        }
+                        // 如果有其他指令 (如 S1F13)，你以后可以继续在这里添加 else if
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Dispatcher.Invoke(() => LogFail($"消息循环异常: {ex.Message}"));
+                }
+            });
         }
 
-        // --- 按钮事件 1：初始化设备 ---
-        private async void BtnInit_Click(object sender, RoutedEventArgs e)
+        private void OnSecsConnectionChanged(object? sender, ConnectionState state)
         {
-            if (_currentState != EquipmentState.Idle && _currentState != EquipmentState.Alarm)
+            Dispatcher.Invoke(() =>
             {
-                Log("[警告] 设备当前不在 Idle 状态，无法重复初始化！");
-                return;
-            }
-
-            btnInit.IsEnabled = false;
-            Log("正在加载测试配方，初始化虚拟仪器...");
-            ChangeState(EquipmentState.Setup);
-
-            await Task.Delay(1500);
-
-            Log("设备初始化完成，通讯握手成功。");
-            ChangeState(EquipmentState.Ready);
-            btnInit.IsEnabled = true;
+                switch (state)
+                {
+                    case ConnectionState.Connecting:
+                        LogNetwork("HSMS 正在开启端口监听...");
+                        UpdateStatusLed(Brushes.Gold);
+                        break;
+                    case ConnectionState.Selected:
+                        LogNetwork("HSMS Selected (就绪)！");
+                        UpdateStatusLed(Brushes.LimeGreen);
+                        break;
+                    default:
+                        LogWarning($"状态变更: {state}");
+                        UpdateStatusLed(Brushes.Gray);
+                        break;
+                }
+            });
         }
 
-        // --- 按钮事件 2：启动测试 (核心业务逻辑) ---
-        private async void BtnStart_Click(object sender, RoutedEventArgs e)
+        #endregion
+
+        #region UI 交互事件
+
+        private void BtnConnect_Click(object sender, RoutedEventArgs e)
         {
-            if (_currentState != EquipmentState.Ready)
-            {
-                MessageBox.Show("设备尚未就绪，请先点击初始化！", "操作被拒绝", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            btnStart.IsEnabled = false;
-            ChangeState(EquipmentState.Testing);
-            txtCurrent.Foreground = Brushes.White;
-            txtCurrent.Text = "Testing...";
-
+            if (_connector == null) return;
             try
             {
-                Log("[硬件] 驱动继电器闭合，施加测试电压...");
-                await Task.Delay(500);
+                _cts?.Cancel();
+                _cts = new CancellationTokenSource();
+                LogNetwork("正在启动 5000 端口服务...");
 
-                Log("[硬件] 正在通过虚拟 ADC 采集漏电流信号...");
-                await Task.Delay(800);
-                double current = _random.NextDouble() * 10;
-
-                Log("[硬件] 采集完毕，切断测试电源。");
-                await Task.Delay(300);
-
-                // --- 核心良率分选 (Binning) 逻辑 ---
-                txtCurrent.Text = $"{current:F2} mA";
-                if (current <= 5.0)
-                {
-                    Log($"[系统研判] 测试通过 (PASS). 漏电流合格.");
-                    txtCurrent.Foreground = Brushes.LimeGreen;
-                    _passCount++;
-                }
-                else
-                {
-                    Log($"[系统研判] 测试失败 (FAIL). 漏电流超标!");
-                    txtCurrent.Foreground = Brushes.Red;
-                    _failCount++;
-                }
-
-                txtStats.Text = $"Pass: {_passCount} | Fail: {_failCount}";
-                ChangeState(EquipmentState.Ready);
+                // 适配：mkjeff 版 Start 方法返回 void
+                _connector.Start(_cts.Token);
             }
             catch (Exception ex)
             {
-                ChangeState(EquipmentState.Alarm);
-                Log($"[致命异常] {ex.Message}");
-                MessageBox.Show("发生严重硬件故障，设备已锁死！", "FATAL ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-            finally
-            {
-                btnStart.IsEnabled = true;
+                LogFail($"启动失败: {ex.Message}");
             }
         }
+
+        private async void BtnStartTest_Click(object sender, RoutedEventArgs e)
+        {
+            LogNormal(">>> 执行 ATE 测试序列...");
+            await Task.Delay(800); // 模拟硬件测试耗时
+
+            Random rnd = new Random();
+            double val = rnd.NextDouble() * 10;
+            string resultStr = val > 8.0 ? "FAIL" : "PASS";
+
+            txtCurrent.Text = $"{val:F2} mA";
+
+            if (val > 8.0)
+            {
+                _failCount++;
+                LogFail($"判定: {resultStr} ({val:F2} mA)");
+            }
+            else
+            {
+                _passCount++;
+                LogNormal($"判定: {resultStr} ({val:F2} mA)");
+            }
+
+            txtStats.Text = $"Pass: {_passCount} | Fail: {_failCount}";
+
+            // ==========================================
+            // 【新增且已修正】核心通讯逻辑：测试完成后上报 S6F11
+            // ==========================================
+            if (_secsGem != null)
+            {
+                try
+                {
+                    LogNetwork("正在上传测试数据至 Host (S6F11)...");
+
+                    // 修正 1：使用对象初始化器适配当前版本 Secs4Net 的构造函数
+                    var s6f11 = new SecsMessage(6, 11)
+                    {
+                        Name = "TestCompletedEvent",
+                        SecsItem = Item.L(
+                            Item.U4(0),    // DATAID = 0 (默认)
+                            Item.U4(1001), // CEID = 1001 (自定义1001代表"测试完成")
+                            Item.L(        // Reports 列表
+                                Item.L(
+                                    Item.U4(1), // RPTID = 1 (Report ID)
+                                    Item.L(     // 具体的变量值列表 (V)
+                                        Item.A($"{val:F2}"), // 变量1：漏电流具体数值 (ASCII 格式)
+                                        Item.A(resultStr)    // 变量2：测试结果 PASS/FAIL (ASCII 格式)
+                                    )
+                                )
+                            )
+                        )
+                    };
+
+                    // 发送报文给 Host
+                    await _secsGem.SendAsync(s6f11);
+                }
+                catch (Exception ex)
+                {
+                    // 修正 2：打印 ex.Message，消除警告
+                    LogWarning($"数据上传未发送，原因: {ex.Message}");
+                }
+            }
+        }
+
+        #endregion
+
+        #region 日志与辅助类
+
+        private void LogNormal(string msg) => AppendLog($"[INFO] {msg}", Brushes.LimeGreen);
+        private void LogNetwork(string msg) => AppendLog($"[NET] {msg}", Brushes.Cyan);
+        private void LogWarning(string msg) => AppendLog($"[WARN] {msg}", Brushes.Gold);
+        private void LogFail(string msg) => AppendLog($"[FAIL] {msg}", Brushes.Red);
+
+        private void AppendLog(string message, SolidColorBrush color)
+        {
+            if (!CheckAccess()) { Dispatcher.Invoke(() => AppendLog(message, color)); return; }
+            if (rtbLog == null) return;
+
+            TextRange tr = new TextRange(rtbLog.Document.ContentEnd, rtbLog.Document.ContentEnd);
+            tr.Text = $"[{DateTime.Now:HH:mm:ss}] {message}\r";
+            tr.ApplyPropertyValue(TextElement.ForegroundProperty, color);
+            rtbLog.ScrollToEnd();
+        }
+
+        private void UpdateStatusLed(SolidColorBrush color)
+        {
+            if (statusLed != null) statusLed.Fill = color;
+        }
+
+        // IOptions 兼容包装器
+        public class OptionsWrapper<T> : IOptions<T> where T : class, new()
+        {
+            public T Value { get; }
+            public OptionsWrapper(T value) => Value = value;
+        }
+
+        // 增强型日志记录器：具备向 UI 反馈的能力
+        public class SimpleSecsLogger : ISecsGemLogger
+        {
+            private readonly Action<string, SolidColorBrush> _logAction;
+            public SimpleSecsLogger(Action<string, SolidColorBrush> logAction) => _logAction = logAction;
+
+            public void MessageIn(SecsMessage m, int id)
+                => _logAction($"<-- [RECV] S{m.S}F{m.F} (ID:{id})", Brushes.White);
+
+            public void MessageOut(SecsMessage m, int id)
+                => _logAction($"--> [SEND] S{m.S}F{m.F} (ID:{id})", Brushes.Gray);
+
+            public void Info(string m) => _logAction($"[INFO] {m}", Brushes.LightGray);
+            public void Warning(string m) => _logAction($"[WARN] {m}", Brushes.Gold);
+            public void Error(string m, SecsMessage? rm = null, Exception? ex = null)
+                => _logAction($"[ERR] {m}", Brushes.Red);
+        }
+
+        #endregion
     }
 }

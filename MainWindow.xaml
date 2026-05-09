@@ -1,25 +1,38 @@
 ﻿<Window x:Class="SmarTestUI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="SmarTest-100 自动化测试上位机" Height="600" Width="900"
+        Title="SmarTest-100 自动化测试上位机 (SECS/GEM 版)" Height="600" Width="950"
         Background="#1E1E1E" Foreground="White" FontFamily="Microsoft YaHei">
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <!-- 标题 -->
             <RowDefinition Height="*"/>
+            <!-- 主体 -->
             <RowDefinition Height="Auto"/>
+            <!-- 底部按钮 -->
         </Grid.RowDefinitions>
 
+        <!-- 头部标题栏 -->
         <Border Grid.Row="0" BorderBrush="#3F3F46" BorderThickness="0,0,0,2" Padding="0,0,0,10" Margin="0,0,0,20">
-            <TextBlock Text="SmarTest-100 ATE 监控看板" FontSize="28" FontWeight="Bold" Foreground="#4EB9E6"/>
+            <DockPanel>
+                <TextBlock Text="SmarTest-100 ATE 监控看板" FontSize="28" FontWeight="Bold" Foreground="#4EB9E6"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                    <TextBlock Text="HSMS 状态:" Foreground="#A0A0A0" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <!-- 核心控件：statusLed -->
+                    <Ellipse x:Name="statusLed" Width="14" Height="14" Fill="#3F3F46" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
+        <!-- 主体内容区 -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1*"/>
-                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
+            <!-- 左侧状态面板 -->
             <StackPanel Grid.Column="0" Margin="0,0,20,0">
                 <TextBlock Text="设备实时状态 (SEMI E30)" FontSize="16" Foreground="#A0A0A0" Margin="0,0,0,15"/>
 
@@ -31,27 +44,48 @@
 
                 <TextBlock Text="测试进度统计:" FontSize="14" Foreground="Gray"/>
                 <TextBlock x:Name="txtStats" Text="Pass: 0 | Fail: 0" FontSize="20" Foreground="White" Margin="0,5,0,10"/>
+
+                <Separator Background="#3F3F46" Margin="0,10"/>
+                <TextBlock Text="HSMS Passive Listener: 127.0.0.1:5000" FontSize="11" Foreground="#666666"/>
             </StackPanel>
 
-            <GroupBox Grid.Column="1" Header="系统运行日志 (System Log)" Foreground="#A0A0A0" BorderBrush="#3F3F46" Margin="10,0,0,0">
-                <RichTextBox x:Name="txtLogRich" Background="#2D2D30" 
-                             BorderThickness="0" FontFamily="Consolas" FontSize="14" 
+            <!-- 右侧日志区 -->
+            <GroupBox Grid.Column="1" Header="系统运行日志 (System Log)" Foreground="#A0A0A0" BorderBrush="#3F3F46">
+                <!-- 核心控件：rtbLog -->
+                <RichTextBox x:Name="rtbLog" Background="#121212" 
+                             BorderThickness="0" FontFamily="Consolas" FontSize="13" 
                              IsReadOnly="True" VerticalScrollBarVisibility="Auto" 
                              Margin="5">
                     <FlowDocument>
                         <Paragraph>
-                            <Run Text="[系统] UI 界面初始化成功。等待硬件连接..." Foreground="#4AF626"/>
+                            <Run Text="[SYSTEM] SmarTestUI 内核启动成功。" Foreground="Cyan"/>
                         </Paragraph>
                     </FlowDocument>
                 </RichTextBox>
             </GroupBox>
         </Grid>
 
+        <!-- 底部控制按钮 -->
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button x:Name="btnInit" Content="初始化设备 (INIT)" Width="160" Height="45" Margin="0,0,15,0" 
-                    Background="#007ACC" Foreground="White" FontSize="16" FontWeight="Bold" BorderThickness="0" Click="BtnInit_Click"/>
-            <Button x:Name="btnStart" Content="启动测试 (START)" Width="160" Height="45" 
-                    Background="#28A745" Foreground="White" FontSize="16" FontWeight="Bold" BorderThickness="0" Click="BtnStart_Click"/>
+            <!-- 核心控件：BtnConnect -->
+            <Button x:Name="BtnConnect" Content="开启通讯 (LISTEN)" Width="160" Height="45" Margin="0,0,15,0" 
+                    Background="#3F3F46" Foreground="White" FontSize="15" FontWeight="Bold" Cursor="Hand" Click="BtnConnect_Click">
+                <Button.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="4"/>
+                    </Style>
+                </Button.Resources>
+            </Button>
+
+            <!-- 核心控件：BtnStartTest -->
+            <Button x:Name="BtnStartTest" Content="启动测试 (START)" Width="160" Height="45" 
+                    Background="#28A745" Foreground="White" FontSize="15" FontWeight="Bold" Cursor="Hand" Click="BtnStartTest_Click">
+                <Button.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="4"/>
+                    </Style>
+                </Button.Resources>
+            </Button>
         </StackPanel>
     </Grid>
 </Window>
