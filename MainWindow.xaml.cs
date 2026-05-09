@@ -24,7 +24,6 @@ namespace SmarTestUI
         public MainWindow()
         {
             InitializeComponent();
-            // 在构造函数中初始化核心逻辑
             InitializeSecsGem();
         }
 
@@ -32,16 +31,14 @@ namespace SmarTestUI
 
         private void InitializeSecsGem()
         {
-            // 1. 初始化增强版 Logger，将 UI 日志方法传入
             var logger = new SimpleSecsLogger((msg, color) =>
                 Dispatcher.Invoke(() => AppendLog(msg, color)));
 
-            // 2. 配置 HSMS 参数 (适配 mkjeff 版 API)
             var optionsValue = new SecsGemOptions
             {
                 IpAddress = "127.0.0.1",
                 Port = 5000,
-                IsActive = false, // Passive 模式，等待仿真器连接
+                IsActive = false,
                 DeviceId = 0,
                 T3 = 45000,
                 T5 = 10000,
@@ -52,42 +49,73 @@ namespace SmarTestUI
 
             var optionsWrapper = new OptionsWrapper<SecsGemOptions>(optionsValue);
 
-            // 3. 创建连接器与核心接口
             _connector = new HsmsConnection(optionsWrapper, logger);
             _secsGem = new SecsGem(optionsWrapper, _connector, logger);
 
-            // 4. 绑定连接状态事件 (适配 ConnectionChanged)
             _connector.ConnectionChanged += OnSecsConnectionChanged;
 
-            // 5. 【核心功能】启动后台监听循环，处理主机发来的 S1F1
             RunMessageLoop();
         }
 
         private void RunMessageLoop()
         {
-            // 使用 Task.Run 确保不阻塞 UI 线程
-            Task.Run(async () =>
+            _ = Task.Run(async () =>
             {
                 try
                 {
                     if (_secsGem == null) return;
 
-                    // 持续监听收到的 Primary Message
                     await foreach (var primaryMessage in _secsGem.GetPrimaryMessageAsync())
                     {
                         var msg = primaryMessage.PrimaryMessage;
 
-                        // 识别 S1F1 (Are You There?)
+                        // 1. 处理 S1F1 (心跳查询)
                         if (msg.S == 1 && msg.F == 1)
                         {
-                            // 立即回复 S1F2 (On Line)
-                            // 这是一个符合 SEMI E5 标准的典型应答
                             await primaryMessage.TryReplyAsync(new SecsMessage(1, 2)
                             {
                                 Name = "OnLineResponse"
                             });
                         }
-                        // 如果有其他指令 (如 S1F13)，你以后可以继续在这里添加 else if
+                        // 2. 处理 S2F41 (Host 远程控制指令)
+                        else if (msg.S == 2 && msg.F == 41)
+                        {
+                            if (msg.SecsItem != null)
+                            {
+                                string rcmd = "";
+                                try
+                                {
+                                    // 【修复 2】直接尝试提取，避开不同版本库 Count/Length 属性不兼容的问题
+                                    rcmd = msg.SecsItem.Items[0].GetString() ?? "";
+                                }
+                                catch
+                                {
+                                    // 提取失败（例如没有参数）直接忽略
+                                }
+
+                                if (!string.IsNullOrEmpty(rcmd))
+                                {
+                                    Dispatcher.Invoke(() => LogNetwork($"<-- 收到 Host 远程指令: [{rcmd}]"));
+
+                                    // 立刻回复 S2F42 (告诉 Host：指令已收到并接受，HCACK = 0)
+                                    var s2f42 = new SecsMessage(2, 42)
+                                    {
+                                        Name = "HostCommandAck",
+                                        SecsItem = Item.L(
+                                            Item.B(0), // HCACK = 0 (接受)
+                                            Item.L()   // 参数列表为空
+                                        )
+                                    };
+                                    await primaryMessage.TryReplyAsync(s2f42);
+
+                                    // 如果指令是 START，则触发测试序列
+                                    if (rcmd.ToUpper() == "START")
+                                    {
+                                        _ = RunTestSequenceAsync();
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -121,7 +149,7 @@ namespace SmarTestUI
 
         #endregion
 
-        #region UI 交互事件
+        #region UI 交互与核心测试业务流
 
         private void BtnConnect_Click(object sender, RoutedEventArgs e)
         {
@@ -132,7 +160,7 @@ namespace SmarTestUI
                 _cts = new CancellationTokenSource();
                 LogNetwork("正在启动 5000 端口服务...");
 
-                // 适配：mkjeff 版 Start 方法返回 void
+                // 【修复 1】恢复你原本正确的适配代码，移除 _ = 防止 void 返回值报错
                 _connector.Start(_cts.Token);
             }
             catch (Exception ex)
@@ -143,63 +171,63 @@ namespace SmarTestUI
 
         private async void BtnStartTest_Click(object sender, RoutedEventArgs e)
         {
-            LogNormal(">>> 执行 ATE 测试序列...");
-            await Task.Delay(800); // 模拟硬件测试耗时
+            await RunTestSequenceAsync();
+        }
+
+        private async Task RunTestSequenceAsync()
+        {
+            Dispatcher.Invoke(() => LogNormal(">>> 执行 ATE 测试序列..."));
+            await Task.Delay(800); // 模拟仪器测试耗时
 
             Random rnd = new Random();
             double val = rnd.NextDouble() * 10;
             string resultStr = val > 8.0 ? "FAIL" : "PASS";
 
-            txtCurrent.Text = $"{val:F2} mA";
-
-            if (val > 8.0)
+            Dispatcher.Invoke(() =>
             {
-                _failCount++;
-                LogFail($"判定: {resultStr} ({val:F2} mA)");
-            }
-            else
-            {
-                _passCount++;
-                LogNormal($"判定: {resultStr} ({val:F2} mA)");
-            }
+                txtCurrent.Text = $"{val:F2} mA";
+                if (val > 8.0)
+                {
+                    _failCount++;
+                    LogFail($"判定: {resultStr} ({val:F2} mA)");
+                }
+                else
+                {
+                    _passCount++;
+                    LogNormal($"判定: {resultStr} ({val:F2} mA)");
+                }
+                txtStats.Text = $"Pass: {_passCount} | Fail: {_failCount}";
+            });
 
-            txtStats.Text = $"Pass: {_passCount} | Fail: {_failCount}";
-
-            // ==========================================
-            // 【新增且已修正】核心通讯逻辑：测试完成后上报 S6F11
-            // ==========================================
-            if (_secsGem != null)
+            // 测试完成，发送 S6F11 数据上报
+            if (_secsGem != null && _connector?.State == ConnectionState.Selected)
             {
                 try
                 {
-                    LogNetwork("正在上传测试数据至 Host (S6F11)...");
+                    Dispatcher.Invoke(() => LogNetwork("正在上传测试数据至 Host (S6F11)..."));
 
-                    // 修正 1：使用对象初始化器适配当前版本 Secs4Net 的构造函数
                     var s6f11 = new SecsMessage(6, 11)
                     {
                         Name = "TestCompletedEvent",
                         SecsItem = Item.L(
-                            Item.U4(0),    // DATAID = 0 (默认)
-                            Item.U4(1001), // CEID = 1001 (自定义1001代表"测试完成")
-                            Item.L(        // Reports 列表
+                            Item.U4(0),
+                            Item.U4(1001),
+                            Item.L(
                                 Item.L(
-                                    Item.U4(1), // RPTID = 1 (Report ID)
-                                    Item.L(     // 具体的变量值列表 (V)
-                                        Item.A($"{val:F2}"), // 变量1：漏电流具体数值 (ASCII 格式)
-                                        Item.A(resultStr)    // 变量2：测试结果 PASS/FAIL (ASCII 格式)
+                                    Item.U4(1),
+                                    Item.L(
+                                        Item.A($"{val:F2}"),
+                                        Item.A(resultStr)
                                     )
                                 )
                             )
                         )
                     };
-
-                    // 发送报文给 Host
                     await _secsGem.SendAsync(s6f11);
                 }
                 catch (Exception ex)
                 {
-                    // 修正 2：打印 ex.Message，消除警告
-                    LogWarning($"数据上传未发送，原因: {ex.Message}");
+                    Dispatcher.Invoke(() => LogWarning($"数据上传未发送，原因: {ex.Message}"));
                 }
             }
         }
@@ -216,7 +244,8 @@ namespace SmarTestUI
         private void AppendLog(string message, SolidColorBrush color)
         {
             if (!CheckAccess()) { Dispatcher.Invoke(() => AppendLog(message, color)); return; }
-            if (rtbLog == null) return;
+
+            if (rtbLog?.Document == null) return;
 
             TextRange tr = new TextRange(rtbLog.Document.ContentEnd, rtbLog.Document.ContentEnd);
             tr.Text = $"[{DateTime.Now:HH:mm:ss}] {message}\r";
@@ -229,14 +258,12 @@ namespace SmarTestUI
             if (statusLed != null) statusLed.Fill = color;
         }
 
-        // IOptions 兼容包装器
         public class OptionsWrapper<T> : IOptions<T> where T : class, new()
         {
             public T Value { get; }
             public OptionsWrapper(T value) => Value = value;
         }
 
-        // 增强型日志记录器：具备向 UI 反馈的能力
         public class SimpleSecsLogger : ISecsGemLogger
         {
             private readonly Action<string, SolidColorBrush> _logAction;
