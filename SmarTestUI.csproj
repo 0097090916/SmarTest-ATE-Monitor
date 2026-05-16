@@ -9,8 +9,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.7" />
     <PackageReference Include="Secs4Net" Version="2.4.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="新文件夹1\" />
+    <Folder Include="新文件夹2\" />
+    <Folder Include="新文件夹3\" />
+    <Folder Include="新文件夹4\" />
+    <Folder Include="Services\" />
+    <Folder Include="新文件夹\" />
   </ItemGroup>
 
 </Project>

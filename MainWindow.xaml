@@ -1,111 +1,698 @@
-﻿<Window x:Class="SmarTestUI.MainWindow"
+<Window x:Class="SmarTestUI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="SmarTest-100 ATE 监控看板 (SECS/GEM 最终版)" Height="780" Width="1000"
-        Background="#1E1E1E" Foreground="White" FontFamily="Microsoft YaHei">
-    <Grid Margin="20">
+        Title="SmarTest-100 ATE Monitor v0.8.1 - Config Import Export"
+        Height="900" Width="1360" MinHeight="780" MinWidth="1180"
+        Background="#15171C" Foreground="White" FontFamily="Microsoft YaHei UI">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="WindowBg" Color="#15171C"/>
+        <SolidColorBrush x:Key="PanelBg" Color="#20232B"/>
+        <SolidColorBrush x:Key="CardBg" Color="#181B22"/>
+        <SolidColorBrush x:Key="BorderDark" Color="#343A46"/>
+        <SolidColorBrush x:Key="Muted" Color="#9AA4B2"/>
+        <SolidColorBrush x:Key="TextSoft" Color="#C8D0DC"/>
+        <SolidColorBrush x:Key="Accent" Color="#4EB9E6"/>
+        <SolidColorBrush x:Key="Success" Color="#28A745"/>
+        <SolidColorBrush x:Key="Warning" Color="#FFC107"/>
+        <SolidColorBrush x:Key="Danger" Color="#DC3545"/>
+        <SolidColorBrush x:Key="Info" Color="#17A2B8"/>
+
+        <Style TargetType="{x:Type Button}">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#3F3F46"/>
+            <Setter Property="BorderBrush" Value="#4B5563"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.72"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#252A33"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3A4250"/>
+                                <Setter Property="Foreground" Value="#AEB8C6"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                                <Setter TargetName="Bd" Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PanelBorder" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource PanelBg}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderDark}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardBg}"/>
+            <Setter Property="BorderBrush" Value="#2E3440"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Margin" Value="6"/>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="10,4"/>
+        </Style>
+
+        <Style x:Key="SmallFilterButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="MinWidth" Value="74"/>
+            <Setter Property="Margin" Value="3,0,3,0"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#2B303A"/>
+            <Setter Property="BorderBrush" Value="#3A414F"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <Style x:Key="MetricTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <Style x:Key="ConfigTextBox" TargetType="TextBox">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="#101216"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderDark}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+    </Window.Resources>
+
+    <Grid Margin="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" BorderBrush="#3F3F46" BorderThickness="0,0,0,2" Padding="0,0,0,10" Margin="0,0,0,20">
-            <DockPanel>
-                <TextBlock Text="SmarTest-100 ATE 监控看板" FontSize="28" FontWeight="Bold" Foreground="#4EB9E6"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                    <TextBlock Text="控制权限:" Foreground="#A0A0A0" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                    <ComboBox x:Name="cmbControlMode" Width="100" Margin="0,0,15,0" VerticalAlignment="Center" 
-                              Background="#2D2D2D" Foreground="Black" FontWeight="Bold" SelectionChanged="CmbControlMode_SelectionChanged">
+        <Border Grid.Row="0" Background="{StaticResource PanelBg}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="14" Padding="16" Margin="0,0,0,14">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock x:Name="TxtAppTitle" Text="SmarTest-100 ATE Monitor" Tag="SmarTest-100 ATE 监控系统|SmarTest-100 ATE Monitor" FontSize="28" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
+                    <TextBlock x:Name="TxtAppSubtitle" Text="在线看板 / 测试流程与 Bin 监控 / 离线 Excel 分析" Tag="在线看板 / 测试流程与 Bin 监控 / 离线分析 / 系统配置|Online Dashboard / Test Flow &amp; Bin Monitor / Offline Analysis / System Config" FontSize="13" Foreground="{StaticResource Muted}" Margin="2,4,0,0"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="语言:" Tag="语言:|Language:" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="cmbLanguage" Width="92" Height="30" Margin="0,0,16,0" Foreground="Black" FontWeight="Bold" SelectionChanged="CmbLanguage_SelectionChanged">
+                        <ComboBoxItem Content="中文" IsSelected="True"/>
+                        <ComboBoxItem Content="English"/>
+                    </ComboBox>
+
+                    <TextBlock Text="控制权:" Tag="控制权:|Control:" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="cmbControlMode" Width="110" Height="30" Margin="0,0,16,0"
+                              Foreground="Black" FontWeight="Bold"
+                              SelectionChanged="CmbControlMode_SelectionChanged">
                         <ComboBoxItem Content="OFFLINE"/>
                         <ComboBoxItem Content="LOCAL" IsSelected="True"/>
                         <ComboBoxItem Content="REMOTE"/>
                     </ComboBox>
-                    <TextBlock Text="HSMS:" Foreground="#A0A0A0" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                    <Ellipse x:Name="statusLed" Width="14" Height="14" Fill="Gray" VerticalAlignment="Center"/>
+
+                    <TextBlock Text="HSMS:" Tag="HSMS:|HSMS:" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <Ellipse x:Name="statusLed" Width="14" Height="14" Fill="Gray" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="TxtHsmsStatus" Text="Disconnected" Foreground="Gray" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+
+                    <Button x:Name="BtnConnect" Content="建立通讯" Tag="建立通讯|Connect" Width="112" Height="34" Background="#3F3F46" Foreground="White" FontWeight="Bold" BorderThickness="0" Click="BtnConnect_Click"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="320"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+        <TabControl Grid.Row="1" Background="{StaticResource WindowBg}" BorderBrush="{StaticResource BorderDark}" Foreground="White">
+            <TabItem x:Name="TabOnline" Header="  在线看板  " Tag="  在线看板  |  Online Dashboard  ">
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="330"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-            <Grid Grid.Column="0" Margin="0,0,20,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <StackPanel Grid.Row="0">
-                    <TextBlock Text="设备运行状态 (Safety Guard)" FontSize="16" Foreground="#A0A0A0" Margin="0,0,0,10"/>
-                    <Border CornerRadius="8" Padding="15" Background="#2D2D2D" Margin="0,0,0,10">
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,14,0">
                         <StackPanel>
-                            <TextBlock Text="ACTIVE RECIPE" FontSize="11" Foreground="Cyan" HorizontalAlignment="Center"/>
-                            <TextBlock x:Name="txtRecipeName" Text="DEFAULT_V1" FontSize="20" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,2,0,8"/>
-                            <Separator Background="#444" Margin="0,5"/>
-                            <TextBlock Text="CURRENT STATUS" FontSize="11" Foreground="Gray" HorizontalAlignment="Center" Margin="0,5,0,0"/>
-                            <TextBlock x:Name="txtState" Text="IDLE" FontSize="42" FontWeight="Bold" Foreground="#FFC107" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                            <Border Style="{StaticResource PanelBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="设备状态" Tag="设备状态|EQUIPMENT STATE" FontSize="12" Foreground="{StaticResource Muted}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="txtState" Text="IDLE" FontSize="42" FontWeight="Bold" Foreground="Gold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="txtStateDescription" Text="设备空闲。" Foreground="{StaticResource TextSoft}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,12"/>
+                                    <Separator Background="{StaticResource BorderDark}" Margin="0,4,0,10"/>
+                                    <TextBlock Text="当前配方" Tag="当前配方|ACTIVE RECIPE" FontSize="12" Foreground="{StaticResource Muted}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="txtRecipeName" Text="DEFAULT_V1" FontSize="20" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="txtRecipeInfo" Text="Yield65_UAT / Offline Excel Analysis" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="txtUcl" Text="Current Spec: 0.00 ~ 8.50 mA" FontSize="12" Foreground="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
 
-                <Border x:Name="brdAlarm" Grid.Row="1" Background="#441111" CornerRadius="4" Padding="10" Visibility="Collapsed" Margin="0,5,0,0">
-                    <TextBlock x:Name="txtAlarm" Text="⚠ ALARM" Foreground="#FF4444" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-                </Border>
+                            <Border x:Name="brdAlarm" Background="#441111" BorderBrush="#AA3333" BorderThickness="1" CornerRadius="10" Padding="12" Visibility="Collapsed" Margin="0,0,0,12">
+                                <TextBlock x:Name="txtAlarm" Text="ACTIVE ALARM" Foreground="#FF6666" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </Border>
 
-                <StackPanel Grid.Row="2" VerticalAlignment="Bottom" Margin="0,0,0,20">
-                    <TextBlock Text="实时测试指标" FontSize="14" Foreground="Gray" Margin="0,0,0,5"/>
-                    <Grid Margin="0,0,0,15">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="良率 (Yield)" Foreground="Gray" FontSize="11"/>
-                            <TextBlock x:Name="txtYield" Text="0.00 %" FontSize="24" FontWeight="Bold" Foreground="White"/>
+                            <Border Style="{StaticResource PanelBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="控制操作" Tag="控制操作|CONTROL" Style="{StaticResource SectionTitle}"/>
+                                    <UniformGrid Columns="2">
+                                        <Button x:Name="BtnAutoRun" Content="开始测试 START" Tag="开始测试 START|START TEST" Style="{StaticResource PrimaryButton}" Background="{StaticResource Success}" Click="BtnAutoRun_Click"/>
+                                        <Button x:Name="BtnStop" Content="结束测试 STOP" Tag="结束测试 STOP|STOP TEST" Style="{StaticResource PrimaryButton}" Background="#6C757D" Click="BtnStop_Click"/>
+                                        <Button x:Name="BtnPause" Content="暂停测试 PAUSE" Tag="暂停测试 PAUSE|PAUSE TEST" Style="{StaticResource PrimaryButton}" Background="Gold" Foreground="Black" Click="BtnPause_Click"/>
+                                        <Button x:Name="BtnDrift" Content="注入趋势偏移 DRIFT" Tag="注入趋势偏移 DRIFT|INJECT DRIFT" Style="{StaticResource PrimaryButton}" Background="#7B61FF" Click="BtnDrift_Click"/>
+                                    </UniformGrid>
+                                    <Button x:Name="BtnEStop" Content="急停 E-STOP" Tag="急停 E-STOP|E-STOP" Height="48" Margin="4,8,4,4" Background="{StaticResource Danger}" Foreground="White" FontSize="18" FontWeight="Bold" BorderThickness="0" Click="BtnEStop_Click"/>
+                                    <Button x:Name="BtnReset" Content="故障复位 RESET" Tag="故障复位 RESET|RESET" Height="40" Margin="4" Background="#3F3F46" BorderBrush="{StaticResource Accent}" BorderThickness="1" Foreground="White" FontWeight="Bold" Click="BtnReset_Click"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Text="采集电流" Foreground="Gray" FontSize="11"/>
-                            <TextBlock x:Name="txtCurrent" Text="0.00 mA" FontSize="24" FontWeight="Bold" Foreground="#00FF00"/>
-                            <TextBlock x:Name="txtUcl" Text="上限: ≤ 8.50 mA" Foreground="#A0A0A0" FontSize="10" Margin="0,2,0,0"/>
-                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="1.1*"/>
+                            <RowDefinition Height="1.2*"/>
+                        </Grid.RowDefinitions>
+
+                        <UniformGrid Grid.Row="0" Columns="8" Margin="-6,0,-6,8">
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="总数" Tag="总数|TOTAL" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtTotal" Text="0" Style="{StaticResource MetricValue}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="通过" Tag="通过|PASS" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtPass" Text="0" Style="{StaticResource MetricValue}" Foreground="LimeGreen"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="失败" Tag="失败|FAIL" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtFail" Text="0" Style="{StaticResource MetricValue}" Foreground="#FF5555"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="良率" Tag="良率|YIELD" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtYield" Text="0.00 %" Style="{StaticResource MetricValue}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="近100良率" Tag="近100良率|ROLLING 100" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtRolling100Yield" Text="--" Style="{StaticResource MetricValue}" Foreground="#8EE6A8"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="UPH" Tag="UPH|UPH" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtUph" Text="0" Style="{StaticResource MetricValue}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="健康分" Tag="健康分|HEALTH" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtHealthScore" Text="100.0" Style="{StaticResource MetricValue}" Foreground="#8EE6A8"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="最近结果" Tag="最近结果|LAST RESULT" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtLastResult" Text="--" Style="{StaticResource MetricValue}"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <GroupBox Grid.Row="1" Header="  良率趋势 / 自适应区间  " Tag="  良率趋势 / 自适应区间  |  Yield Trend / Adaptive Range  " Foreground="{StaticResource TextSoft}" BorderBrush="{StaticResource BorderDark}" Margin="0,0,0,12">
+                            <Grid Margin="8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                        <Button x:Name="BtnChartLast100" Content="近100片" Tag="近100片|Last 100" Style="{StaticResource SmallFilterButton}" Click="BtnChartLast100_Click"/>
+                                        <Button x:Name="BtnChartLast1000" Content="近1000片" Tag="近1000片|Last 1000" Style="{StaticResource SmallFilterButton}" Click="BtnChartLast1000_Click"/>
+                                        <Button x:Name="BtnChartLast10000" Content="近10000片" Tag="近10000片|Last 10000" Style="{StaticResource SmallFilterButton}" Click="BtnChartLast10000_Click"/>
+                                        <Button x:Name="BtnChartAll" Content="全部" Tag="全部|All" Style="{StaticResource SmallFilterButton}" Click="BtnChartAll_Click"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="TxtChartRangeHint" DockPanel.Dock="Right" Text="Range: Last 100 | Y Auto" Foreground="{StaticResource Muted}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <Canvas x:Name="ChartCanvas" Grid.Row="1" Background="#101216" ClipToBounds="True" SizeChanged="ChartCanvas_SizeChanged" MouseMove="ChartCanvas_MouseMove" MouseLeave="ChartCanvas_MouseLeave">
+                                    <Polyline x:Name="YieldLine" Stroke="#00FF00" StrokeThickness="2"/>
+                                </Canvas>
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Grid.Row="2" Header="  运行日志  " Tag="  运行日志  |  Logs  " Foreground="{StaticResource TextSoft}" BorderBrush="{StaticResource BorderDark}">
+                            <Grid Margin="8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                        <Button x:Name="BtnLogAll" Content="全部日志" Tag="全部日志|All Logs" Style="{StaticResource SmallFilterButton}" Click="BtnLogAll_Click"/>
+                                        <Button x:Name="BtnLogTest" Content="测试日志" Tag="测试日志|Test Logs" Style="{StaticResource SmallFilterButton}" Click="BtnLogTest_Click"/>
+                                        <Button x:Name="BtnLogHsms" Content="通讯日志" Tag="通讯日志|HSMS Logs" Style="{StaticResource SmallFilterButton}" Click="BtnLogHsms_Click"/>
+                                        <Button x:Name="BtnLogAlarm" Content="报警日志" Tag="报警日志|Alarm Logs" Style="{StaticResource SmallFilterButton}" Click="BtnLogAlarm_Click"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                        <TextBlock x:Name="TxtLogFilterHint" Text="All" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <Button x:Name="BtnClearLog" Content="清空日志" Tag="清空日志|Clear Logs" Width="90" Height="28" Background="#3F3F46" Foreground="White" BorderThickness="0" Click="BtnClearLog_Click"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <ListBox x:Name="LogListBox" Grid.Row="1" Background="#101216" BorderBrush="#2E3440" Foreground="White" FontFamily="Consolas" FontSize="13"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+                            </Grid>
+                        </GroupBox>
                     </Grid>
-                    <TextBlock x:Name="txtStats" Text="Pass: 0 | Fail: 0" FontSize="16" Foreground="White" Margin="0,10,0,0"/>
-                </StackPanel>
+                </Grid>
+            </TabItem>
 
-                <StackPanel Grid.Row="3">
-                    <UniformGrid Columns="2" Margin="0,0,0,10">
-                        <Button x:Name="BtnAutoRun" Content="自动连测" Height="40" Margin="2" Background="#28A745" Foreground="White" Click="BtnAutoRun_Click"/>
-                        <Button x:Name="BtnPause" Content="暂停测试" Height="40" Margin="2" Background="#FFC107" Foreground="Black" Click="BtnPause_Click"/>
-                    </UniformGrid>
-                    <Button x:Name="BtnEStop" Content="急停 (E-STOP)" Height="50" Background="#DC3545" Foreground="White" FontSize="18" FontWeight="Bold" Click="BtnEStop_Click"/>
-                    <Button x:Name="BtnReset" Content="故障复位 (RESET)" Height="40" Margin="0,10,0,0" Background="#3F3F46" BorderBrush="#4EB9E6" BorderThickness="1" Foreground="White" Click="BtnReset_Click"/>
-                </StackPanel>
-            </Grid>
+            <TabItem x:Name="TabFlow" Header="  测试流程与 Bin 监控  " Tag="  测试流程与 Bin 监控  |  Test Flow &amp; Bin Monitor  ">
+                <Grid Margin="0,14,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
 
-            <Grid Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="3*"/>
-                    <RowDefinition Height="2*"/>
-                </Grid.RowDefinitions>
-                <GroupBox Grid.Row="0" Header="系统日志 (Communication Logs)" Foreground="#A0A0A0" BorderBrush="#3F3F46" Margin="0,0,0,10">
-                    <RichTextBox x:Name="rtbLog" Background="#121212" BorderThickness="0" FontFamily="Consolas" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5"/>
-                </GroupBox>
-                <GroupBox Grid.Row="1" Header="全局良率趋势 (SPC Chart)" Foreground="#A0A0A0" BorderBrush="#3F3F46">
-                    <Canvas x:Name="ChartCanvas" Background="#121212" Margin="5" ClipToBounds="True" SizeChanged="ChartCanvas_SizeChanged">
-                        <Polyline x:Name="YieldLine" Stroke="#00FF00" StrokeThickness="2" />
-                    </Canvas>
-                </GroupBox>
-            </Grid>
-        </Grid>
+                    <Border Grid.Row="0" Style="{StaticResource PanelBorder}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.15*"/>
+                                <ColumnDefinition Width="1.15*"/>
+                                <ColumnDefinition Width="1.15*"/>
+                                <ColumnDefinition Width="1.2*"/>
+                            </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button x:Name="BtnConnect" Content="建立通讯" Width="120" Height="40" Background="#3F3F46" Foreground="White" Click="BtnConnect_Click"/>
-        </StackPanel>
+                            <StackPanel Grid.Column="0" Margin="6">
+                                <TextBlock Text="当前芯片" Tag="当前芯片|CURRENT CHIP" Style="{StaticResource MetricTitle}"/>
+                                <TextBlock x:Name="TxtFlowSN" Text="SN------" Style="{StaticResource MetricValue}"/>
+                                <TextBlock x:Name="TxtFlowCurrentStage" Text="Stage: --" Foreground="{StaticResource TextSoft}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="6">
+                                <TextBlock Text="三阶段流程" Tag="三阶段流程|3-STAGE FLOW" Style="{StaticResource MetricTitle}"/>
+                                <TextBlock x:Name="TxtFlowOpenShort" Text="Open/Short: --" Foreground="{StaticResource TextSoft}" FontWeight="Bold"/>
+                                <TextBlock x:Name="TxtFlowElectrical" Text="Electrical: --" Foreground="{StaticResource TextSoft}" FontWeight="Bold" Margin="0,4,0,0"/>
+                                <TextBlock x:Name="TxtFlowFunctional" Text="Functional: --" Foreground="{StaticResource TextSoft}" FontWeight="Bold" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="6">
+                                <TextBlock Text="最终判定" Tag="最终判定|FINAL DECISION" Style="{StaticResource MetricTitle}"/>
+                                <TextBlock x:Name="TxtFlowFinalBin" Text="Bin --" Style="{StaticResource MetricValue}"/>
+                                <TextBlock x:Name="TxtFlowSuspect" Text="Suspect: --" Foreground="{StaticResource TextSoft}" Margin="0,4,0,0"/>
+                                <TextBlock x:Name="TxtFlowAction" Text="Action: --" Foreground="{StaticResource TextSoft}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Margin="6">
+                                <TextBlock Text="最近电气参数" Tag="最近电气参数|LATEST ELECTRICAL" Style="{StaticResource MetricTitle}"/>
+                                <TextBlock x:Name="txtCurrent" Text="0.00 mA" Style="{StaticResource MetricValue}"/>
+                                <TextBlock Text="节拍时间" Tag="节拍时间|CYCLE TIME" Style="{StaticResource MetricTitle}" Margin="0,10,0,0"/>
+                                <TextBlock x:Name="TxtCycleTime" Text="0 ms" FontSize="20" FontWeight="Bold" Foreground="White"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="1*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource PanelBorder}" Margin="0,0,14,0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Bin 分布监控" Tag="Bin 分布监控|Bin Distribution Monitor" Style="{StaticResource SectionTitle}"/>
+                                    <UniformGrid Columns="2" Margin="-6,0,-6,8">
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="Bin1 Normal Pass" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock x:Name="TxtBin1Summary" Text="0 / 0.00%" Style="{StaticResource MetricValue}" Foreground="LimeGreen"/>
+                                                <TextBlock Text="PASS / 正常稳定区" Tag="PASS / 正常稳定区|PASS / Normal stable range" Foreground="{StaticResource TextSoft}" FontSize="12"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="Bin2 Parametric Fail" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock x:Name="TxtBin2Summary" Text="0 / 0.00%" Style="{StaticResource MetricValue}" Foreground="#FF7777"/>
+                                                <TextBlock Text="FAIL / 电气参数超规格" Tag="FAIL / 电气参数超规格|FAIL / Parametric out of spec" Foreground="{StaticResource TextSoft}" FontSize="12"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="Bin3 Contact Fail" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock x:Name="TxtBin3Summary" Text="0 / 0.00%" Style="{StaticResource MetricValue}" Foreground="Orange"/>
+                                                <TextBlock Text="FAIL / 接触、探针、夹具" Tag="FAIL / 接触、探针、夹具|FAIL / Contact, probe, fixture" Foreground="{StaticResource TextSoft}" FontSize="12"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="Bin4 Functional Fail" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock x:Name="TxtBin4Summary" Text="0 / 0.00%" Style="{StaticResource MetricValue}" Foreground="#FF77CC"/>
+                                                <TextBlock Text="FAIL / 功能测试项" Tag="FAIL / 功能测试项|FAIL / Functional test item" Foreground="{StaticResource TextSoft}" FontSize="12"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="Bin5 Strong Pass" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock x:Name="TxtBin5Summary" Text="0 / 0.00%" Style="{StaticResource MetricValue}" Foreground="#8EE6A8"/>
+                                                <TextBlock Text="PASS / 理想测量区" Tag="PASS / 理想测量区|PASS / Ideal measurement range" Foreground="{StaticResource TextSoft}" FontSize="12"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="Bin6 Marginal Pass" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock x:Name="TxtBin6Summary" Text="0 / 0.00%" Style="{StaticResource MetricValue}" Foreground="Gold"/>
+                                                <TextBlock Text="PASS / 边缘通过、漂移观察" Tag="PASS / 边缘通过、漂移观察|PASS / Marginal pass, drift watch" Foreground="{StaticResource TextSoft}" FontSize="12"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+                                    <TextBlock x:Name="TxtFlowStageDetail" Text="StageDetail: --" Foreground="{StaticResource TextSoft}" TextWrapping="Wrap" Margin="6,4,6,0"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource PanelBorder}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="在线风险监控" Tag="在线风险监控|Online Risk Monitor" Style="{StaticResource SectionTitle}"/>
+                                    <UniformGrid Columns="1" Margin="-6,0,-6,8">
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="最大连续 FAIL" Tag="最大连续 FAIL|Max Consecutive FAIL" Style="{StaticResource MetricTitle}"/>
+                                                <TextBlock x:Name="TxtRiskMaxFail" Text="0" Style="{StaticResource MetricValue}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="最大连续 Bin2 / Bin3 / Bin4 / Bin6" Tag="最大连续 Bin2 / Bin3 / Bin4 / Bin6|Max Consecutive Bin2 / Bin3 / Bin4 / Bin6" Style="{StaticResource MetricTitle}"/>
+                                                <TextBlock x:Name="TxtRiskMaxBins" Text="B2=0 | B3=0 | B4=0 | B6=0" FontSize="18" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="接触风险" Tag="接触风险|Contact Risk" Style="{StaticResource MetricTitle}"/>
+                                                <TextBlock x:Name="TxtRiskContact" Text="OK" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextSoft}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="参数风险" Tag="参数风险|Parametric Risk" Style="{StaticResource MetricTitle}"/>
+                                                <TextBlock x:Name="TxtRiskParametric" Text="OK" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextSoft}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="功能风险" Tag="功能风险|Functional Risk" Style="{StaticResource MetricTitle}"/>
+                                                <TextBlock x:Name="TxtRiskFunctional" Text="OK" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextSoft}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource CardBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="测量漂移" Tag="测量漂移|Measurement Drift" Style="{StaticResource MetricTitle}"/>
+                                                <TextBlock x:Name="TxtRiskDrift" Text="OK" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextSoft}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem x:Name="TabOffline" Header="  离线分析  " Tag="  离线分析  |  Offline Analysis  ">
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="380"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <Border Style="{StaticResource PanelBorder}">
+                            <StackPanel>
+                                <TextBlock Text="离线报表" Tag="离线报表|OFFLINE REPORT" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="测试结束后生成 Excel Summary。完整分析保存在 Summary / Bin Distribution / Consecutive Statistics / Fail Details / Raw Data 工作表。" Tag="测试结束后生成 Excel Summary。完整分析保存在 Summary / Bin Distribution / Consecutive Statistics / Fail Details / Raw Data 工作表。|Generate an Excel summary after testing. Full analysis is saved in the Summary / Bin Distribution / Consecutive Statistics / Fail Details / Raw Data worksheets." Foreground="{StaticResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                <TextBlock Text="导出目录" Tag="导出目录|EXPORT FOLDER" Style="{StaticResource MetricTitle}" Margin="0,0,0,6"/>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="96"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtReportFolder" Grid.Column="0" Height="30" Background="#101216" Foreground="White" BorderBrush="{StaticResource BorderDark}" TextWrapping="NoWrap" Margin="0,0,8,0" ToolTip="可手动修改 Excel/CSV 保存目录。目录不存在时会自动创建。"/>
+                                    <Button x:Name="BtnBrowseReportFolder" Grid.Column="1" Content="选择..." Tag="选择...|Browse..." Height="30" Background="#3F3F46" Foreground="White" FontWeight="Bold" BorderThickness="1" BorderBrush="{StaticResource BorderDark}" Click="BtnBrowseReportFolder_Click"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="BtnResetReportFolder" Grid.Column="0" Content="恢复默认保存目录" Tag="恢复默认保存目录|Reset Default Folder" Height="30" Background="#3F3F46" Foreground="White" FontWeight="Bold" BorderThickness="0" Margin="0,0,4,0" Click="BtnResetReportFolder_Click"/>
+                                    <Button x:Name="BtnOpenReportFolder" Grid.Column="1" Content="打开保存目录" Tag="打开保存目录|Open Export Folder" Height="30" Background="#3F3F46" Foreground="White" FontWeight="Bold" BorderThickness="0" Margin="4,0,0,0" Click="BtnOpenReportFolder_Click"/>
+                                </Grid>
+                                <Button x:Name="BtnAnalyze" Content="生成 Excel 离线分析报表" Tag="生成 Excel 离线分析报表|Generate Excel Offline Analysis" Height="44" Background="{StaticResource Info}" Foreground="White" FontWeight="Bold" BorderThickness="0" Margin="0,0,0,8" Click="BtnAnalyze_Click"/>
+                                <Button x:Name="BtnExportCsv" Content="导出原始数据 CSV" Tag="导出原始数据 CSV|Export Raw Data CSV" Height="40" Background="#3F3F46" Foreground="White" FontWeight="Bold" BorderThickness="0" Click="BtnExportCsv_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource PanelBorder}">
+                            <StackPanel>
+                                <TextBlock Text="最近报表路径" Tag="最近报表路径|LAST REPORT PATH" Style="{StaticResource MetricTitle}"/>
+                                <TextBlock x:Name="TxtLastReportPath" Text="尚未生成报表" Tag="尚未生成报表|No report generated" Foreground="{StaticResource TextSoft}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <UniformGrid Grid.Row="0" Columns="4" Margin="-6,0,-6,8">
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="总数" Tag="总数|TOTAL" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtOfflineTotal" Text="0" Style="{StaticResource MetricValue}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="良率" Tag="良率|YIELD" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtOfflineYield" Text="0.00%" Style="{StaticResource MetricValue}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="最大连续 FAIL" Tag="最大连续 FAIL|MAX FAIL" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtOfflineMaxFail" Text="0" Style="{StaticResource MetricValue}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="主要结论" Tag="主要结论|MAIN DECISION" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="TxtOfflineDecision" Text="NO DATA" FontSize="18" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Border Grid.Row="1" Style="{StaticResource PanelBorder}" Margin="0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="离线分析摘要" Tag="离线分析摘要|Offline Analysis Summary" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock x:Name="TxtOfflineRecommendation" Text="运行一批测试后，点击生成 Excel 报表。" Tag="运行一批测试后，点击生成 Excel 报表。|Run a lot, then generate the Excel report." Foreground="{StaticResource TextSoft}" TextWrapping="Wrap" FontSize="15"/>
+                                    <Separator Background="{StaticResource BorderDark}" Margin="0,18,0,14"/>
+                                    <TextBlock Text="Excel 报表结构" Tag="Excel 报表结构|Excel Report Structure" FontSize="16" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock Text="• Summary：Lot 总览、Target Yield、Fail Rate、Health、Recommendation" Tag="• Summary：Lot 总览、Target Yield、Fail Rate、Health、Recommendation|• Summary: Lot overview, target yield, fail rate, health, recommendation" Foreground="{StaticResource TextSoft}" Margin="0,8,0,0"/>
+                                    <TextBlock Text="• Bin Distribution：Bin1~Bin6 数量、占比、风险高亮" Tag="• Bin Distribution：Bin1~Bin6 数量、占比、风险高亮|• Bin Distribution: Bin1~Bin6 count, rate, risk highlighting" Foreground="{StaticResource TextSoft}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="• Consecutive Statistics：最大连续 FAIL / Bin2 / Bin3 / Bin4 / Bin6" Tag="• Consecutive Statistics：最大连续 FAIL / Bin2 / Bin3 / Bin4 / Bin6|• Consecutive Statistics: max consecutive FAIL / Bin2 / Bin3 / Bin4 / Bin6" Foreground="{StaticResource TextSoft}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="• Fail Details：Fail 样本明细" Tag="• Fail Details：Fail 样本明细|• Fail Details: failed unit details" Foreground="{StaticResource TextSoft}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="• Raw Data：全部芯片原始记录" Tag="• Raw Data：全部芯片原始记录|• Raw Data: all unit-level raw records" Foreground="{StaticResource TextSoft}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem x:Name="TabConfig" Header="  系统配置  " Tag="  系统配置  |  System Config  ">
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,8,0">
+                        <StackPanel>
+                            <Border Style="{StaticResource PanelBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="配方 / 规格参数" Tag="配方 / 规格参数|Recipe / Spec Parameters" Style="{StaticResource SectionTitle}"/>
+                                    <UniformGrid Columns="2" Margin="-4,0,-4,0">
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="配方名称" Tag="配方名称|Recipe Name" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgRecipeName" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="目标良率 %" Tag="目标良率 %|Target Yield %" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgTargetYield" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="电流下限 LCL mA" Tag="电流下限 LCL mA|Current LCL mA" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgCurrentLcl" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="电流上限 UCL mA" Tag="电流上限 UCL mA|Current UCL mA" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgCurrentUcl" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <TextBlock Text="说明：目标良率会影响模拟的目标 Bin 分布；电流下限/上限会影响电气参数阶段判定。" Tag="说明：目标良率会影响模拟的目标 Bin 分布；电流下限/上限会影响电气参数阶段判定。|Target Yield affects the simulated target bin distribution. LCL/UCL affect electrical classification." Foreground="{StaticResource TextSoft}" TextWrapping="Wrap" Margin="4,10,4,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource PanelBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="在线监控阈值" Tag="在线监控阈值|Online Monitor Limits" Style="{StaticResource SectionTitle}"/>
+                                    <UniformGrid Columns="2" Margin="-4,0,-4,0">
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="接触失败暂停次数" Tag="接触失败暂停次数|Contact Pause Count" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgContactPause" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="接触失败停机次数" Tag="接触失败停机次数|Contact Stop Count" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgContactStop" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="Bin6 预警比例 %" Tag="Bin6 预警比例 %|Bin6 Warning Rate %" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgBin6Warning" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="健康分预警线" Tag="健康分预警线|Health Warning" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgHealthWarning" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="健康分暂停线" Tag="健康分暂停线|Health Pause" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgHealthPause" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="Bin6 统计窗口" Tag="Bin6 统计窗口|Bin6 Window" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgBin6Window" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Margin="8,0,0,0">
+                        <StackPanel>
+                            <Border Style="{StaticResource PanelBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="离线分析阈值" Tag="离线分析阈值|Offline Analysis Limits" Style="{StaticResource SectionTitle}"/>
+                                    <UniformGrid Columns="2" Margin="-4,0,-4,0">
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="Bin2 风险比例 %" Tag="Bin2 风险比例 %|Bin2 Risk Rate %" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgBin2Risk" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="Bin3 风险比例 %" Tag="Bin3 风险比例 %|Bin3 Risk Rate %" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgBin3Risk" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="Bin4 风险比例 %" Tag="Bin4 风险比例 %|Bin4 Risk Rate %" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgBin4Risk" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="Bin6 风险比例 %" Tag="Bin6 风险比例 %|Bin6 Risk Rate %" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgBin6Risk" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="最大连续失败数" Tag="最大连续失败数|Max Consecutive Fail" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgMaxFailLimit" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4">
+                                            <TextBlock Text="整批拒收良率 %" Tag="整批拒收良率 %|Lot Reject Yield %" Style="{StaticResource MetricTitle}"/>
+                                            <TextBox x:Name="TxtCfgLotRejectYield" Style="{StaticResource ConfigTextBox}"/>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource PanelBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="配置操作" Tag="配置操作|Config Actions" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock Text="点击“应用”后立即作用于当前运行逻辑，并写入 AppData/SmarTestUI/settings.txt。" Tag="点击“应用”后立即作用于当前运行逻辑，并写入 AppData/SmarTestUI/settings.txt。|Click Apply to use the values immediately and write them to AppData/SmarTestUI/settings.txt." Foreground="{StaticResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                    <UniformGrid Columns="2" Margin="-4,0,-4,8">
+                                        <Button x:Name="BtnSaveConfig" Content="应用" Tag="应用|Apply" Height="42" Background="{StaticResource Success}" Foreground="White" Margin="4" Click="BtnSaveConfig_Click"/>
+                                        <Button x:Name="BtnRestoreDefaultConfig" Content="恢复默认配置" Tag="恢复默认配置|Restore Defaults" Height="42" Background="#3F3F46" Foreground="White" Margin="4" Click="BtnRestoreDefaultConfig_Click"/>
+                                    </UniformGrid>
+                                    <UniformGrid Columns="2" Margin="-4,0,-4,0">
+                                        <Button x:Name="BtnImportConfig" Content="导入配置文件" Tag="导入配置文件|Import Config File" Height="38" Background="#3F3F46" Foreground="White" Margin="4" Click="BtnImportConfig_Click"/>
+                                        <Button x:Name="BtnExportConfig" Content="保存当前配置为文件" Tag="保存当前配置为文件|Save Current Config As File" Height="38" Background="#3F3F46" Foreground="White" Margin="4" Click="BtnExportConfig_Click"/>
+                                    </UniformGrid>
+                                    <Separator Background="{StaticResource BorderDark}" Margin="0,16,0,12"/>
+                                    <TextBlock Text="当前配置摘要" Tag="当前配置摘要|Current Config Summary" FontSize="16" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock x:Name="TxtConfigSummary" Text="--" Foreground="{StaticResource TextSoft}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+        </TabControl>
+
+        <Border Grid.Row="2" Background="{StaticResource PanelBg}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,14,0,0">
+            <DockPanel>
+                <TextBlock Text="状态" Tag="状态|STATUS" Foreground="{StaticResource Muted}" FontWeight="Bold" Margin="0,0,10,0" DockPanel.Dock="Left"/>
+                <TextBlock x:Name="TxtFooter" Text="Ready" Foreground="{StaticResource TextSoft}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>
